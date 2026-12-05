@@ -13,57 +13,50 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun AddProductScreen(
+    product: Product? = null,
+    busy: Boolean,
     onBack: () -> Unit,
-    onSave: (String, Int) -> Unit
+    onSave: (String, Int, String) -> Unit
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var quantity by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable(product?.id) { mutableStateOf(product?.name.orEmpty()) }
+    var quantity by rememberSaveable(product?.id) { mutableStateOf(product?.quantity?.toString() ?: "0") }
+    var category by rememberSaveable(product?.id) { mutableStateOf(product?.category.orEmpty()) }
     var attempted by rememberSaveable { mutableStateOf(false) }
     val parsedQuantity = quantity.toIntOrNull()
+    val validName = name.isNotBlank()
+    val validQuantity = parsedQuantity != null && parsedQuantity >= 0
 
-    StockPage("Add product", onBack) {
+    StockPage(if (product == null) "Add product" else "Edit product", onBack) {
         Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Product name") },
-                singleLine = true
+                value = name, onValueChange = { name = it },
+                label = { Text("Product name") }, singleLine = true,
+                isError = attempted && !validName, modifier = Modifier.fillMaxWidth()
             )
-
             OutlinedTextField(
-                value = quantity,
-                onValueChange = { quantity = it },
-                label = { Text("Starting quantity") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-                singleLine = true
+                value = quantity, onValueChange = { quantity = it },
+                label = { Text("Quantity") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = attempted && !validQuantity, modifier = Modifier.fillMaxWidth()
             )
-
-            if (attempted && name.isBlank()) {
-                Text("Enter a product name.", color = MaterialTheme.colorScheme.error)
+            OutlinedTextField(
+                value = category, onValueChange = { category = it },
+                label = { Text("Category (optional)") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (attempted && (!validName || !validQuantity)) {
+                Text("Enter a name and a whole quantity from 0 to 2147483647.",
+                    color = MaterialTheme.colorScheme.error)
             }
-
-            if (attempted && (parsedQuantity == null || parsedQuantity < 0)) {
-                Text(
-                    "Enter a whole quantity of zero or more.",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            Button(onClick = {
+            Button(enabled = !busy, onClick = {
                 attempted = true
-                if (name.isNotBlank() && parsedQuantity != null && parsedQuantity >= 0) {
-                    onSave(name.trim(), parsedQuantity)
+                if (validName && parsedQuantity != null && parsedQuantity >= 0) {
+                    onSave(name.trim(), parsedQuantity, category.trim())
                 }
-            }) {
-                Text("Save")
-            }
+            }) { Text(if (busy) "Saving..." else "Save product") }
         }
     }
 }
