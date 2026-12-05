@@ -1,31 +1,37 @@
 package com.example.andproject
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun HomeScreen(
     summary: InventorySummary,
     onInventory: () -> Unit,
-    onAdd: () -> Unit
+    onAdd: () -> Unit,
+    onCatalog: () -> Unit,
+    onSettings: () -> Unit
 ) {
     StockPage("Qoymaapp") {
-        Text("Products: ${summary.totalProducts}")
-        Text("Low stock: ${summary.lowStockProducts}")
-        Button(onClick = onInventory) { Text("View inventory") }
-        OutlinedButton(onClick = onAdd) { Text("Add product") }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HomePreview() {
-    MaterialTheme {
-        HomeScreen(
-            summary = InventorySummary(2, 1),
-            onInventory = {},
-            onAdd = {}
-        )
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Your inventory at a glance", style = MaterialTheme.typography.titleMedium)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("${summary.totalProducts} products", style = MaterialTheme.typography.headlineSmall)
+                    Text("${summary.lowStockProducts} need restocking")
+                }
+            }
+            Button(onClick = onInventory, modifier = Modifier.fillMaxWidth()) { Text("View inventory") }
+            OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text("Add product") }
+            OutlinedButton(onClick = onCatalog, modifier = Modifier.fillMaxWidth()) { Text("Online catalogue") }
+            OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Settings and export") }
+        }
     }
 }
