@@ -2,6 +2,11 @@ package com.example.andproject
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,17 +36,28 @@ fun StockApp(model: InventoryViewModel = viewModel()) {
 
     AndprojectTheme(darkTheme = darkTheme, dynamicColor = false) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(snackbar) }
+            // Keeps messages clear of the gesture bar / navigation buttons.
+            snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 if (storedProducts == null) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else {
-                    NavHost(navController = nav, startDestination = "home") {
+                    // Short and quiet: new screens ease in from the right, going back just fades.
+                    NavHost(
+                        navController = nav,
+                        startDestination = "home",
+                        enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 } },
+                        exitTransition = { fadeOut(tween(160)) },
+                        popEnterTransition = { fadeIn(tween(220)) },
+                        popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 12 } }
+                    ) {
                         composable("home") {
                             HomeScreen(
                                 summary = products.summary(),
+                                outOfStock = products.count { it.quantity == 0 },
                                 onInventory = { nav.navigate("inventory") },
                                 onAdd = { nav.navigate("add") },
                                 onCatalog = { nav.navigate("catalog") },
@@ -49,7 +65,11 @@ fun StockApp(model: InventoryViewModel = viewModel()) {
                             )
                         }
                         composable("inventory") {
-                            InventoryScreen(products, back) { id -> nav.navigate("product/$id") }
+                            InventoryScreen(
+                                products, back,
+                                onAdd = { nav.navigate("add") },
+                                onOpen = { id -> nav.navigate("product/$id") }
+                            )
                         }
                         composable("add") {
                             AddProductScreen(busy = busy, onBack = back) { name, quantity, category ->
